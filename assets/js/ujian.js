@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (r) { return r.json(); })
             .then(function (j) {
                 if (j.kadaluarsa) { sudahKirim = true; window.location.href = j.redirect; return; }
-                statusSimpan.innerHTML = j.ok ? '<i class="bi bi-check-lg"></i> Tersimpan' : 'Gagal menyimpan, jawaban tetap dikirim saat submit.';
+                statusSimpan.innerHTML = j.ok ? '<i class="bi bi-check-lg" aria-hidden="true"></i> Tersimpan' : 'Gagal menyimpan, jawaban tetap dikirim saat submit.';
             })
             .catch(function () { statusSimpan.textContent = 'Koneksi bermasalah. Jawaban tetap dikirim saat submit.'; });
     }
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
             sudahKirim = true;
             elTimer.textContent = '00:00';
             statusSimpan.textContent = 'Waktu habis, jawaban dikirim...';
-            form.submit();      // kirim otomatis
+            form.submit();
         }
     }
     jalankanTimer();
@@ -88,16 +88,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ---------- Kirim manual ----------
     form.addEventListener('submit', function (ev) {
-        if (sudahKirim) return; // pengiriman otomatis saat waktu habis, tanpa konfirmasi
+        if (sudahKirim) return;
+        ev.preventDefault();
         var kosong = panelSoal.filter(function (p) { return p.querySelector('input[type=radio]:checked') === null; }).length;
         var ragu = panelSoal.filter(function (p) { return p.querySelector('.cek-ragu').checked; }).length;
-        var pesan = 'Kirim jawaban sekarang?';
+        var pesan = 'Kirim jawaban sekarang? Setelah dikirim, ujian tidak dapat diulang.';
         if (kosong > 0 || ragu > 0) {
             pesan = 'Masih ada ' + kosong + ' soal belum dijawab dan ' + ragu + ' soal ditandai ragu-ragu. Kirim jawaban sekarang?';
         }
-        if (!window.confirm(pesan)) { ev.preventDefault(); return; }
-        sudahKirim = true;
-        clearInterval(pewaktu);
+        var lanjutKirim = function () {
+            sudahKirim = true;
+            clearInterval(pewaktu);
+            form.submit();
+        };
+        if (typeof window.konfirmasiModal === 'function') {
+            window.konfirmasiModal(pesan, { label: 'Kirim Jawaban', kelas: 'btn-success' }, lanjutKirim);
+        } else if (window.confirm(pesan)) {
+            lanjutKirim();
+        }
     });
 
     tampilkan(0);

@@ -21,6 +21,19 @@ if (($_GET['export'] ?? '') === 'csv') {
     foreach ($rekap as $i => $r) $baris[] = [$i + 1, $r['nisn'], $r['nama'], $periode['label'], $r['hadir'], $r['izin'], $r['sakit'], $r['alpa'], $r['total'], $r['persen']];
     unduh_csv('laporan-absensi-' . $nama_kelas . '.csv', ['No', 'NISN', 'Nama', 'Periode', 'Hadir', 'Izin', 'Sakit', 'Alpa', 'Total Hari', 'Persentase Hadir (%)'], $baris);
 }
+if (($_GET['export'] ?? '') === 'pdf') {
+    require_once __DIR__ . '/../includes/pdf.php';
+    $baris = [];
+    foreach ($rekap as $i => $r) $baris[] = [$i + 1, $r['nisn'], $r['nama'], $r['hadir'], $r['izin'], $r['sakit'], $r['alpa'], $r['total'], angka($r['persen']) . '%'];
+    unduh_pdf(
+        'laporan-absensi-' . $nama_kelas . '.pdf',
+        'Laporan Absensi Siswa',
+        'Kelas ' . $nama_kelas . ' - Periode ' . $periode['label'],
+        ['No', 'NISN', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', 'Total Hari', '% Hadir'],
+        $baris,
+        ['rata' => ['C', 'L', 'L', 'C', 'C', 'C', 'C', 'C', 'C'], 'catatan' => 'Persentase = Hadir / Total Hari x 100.']
+    );
+}
 
 $judul = 'Laporan Absensi';
 $aksi_header = '<button type="button" class="btn btn-light" data-cetak><i class="bi bi-printer-fill"></i> Cetak / PDF</button>';
@@ -37,7 +50,8 @@ $qs = http_build_query($_GET + ['kelas_id' => $kelas_id]);
             </select></div>
         <?= form_periode($periode) ?>
         <button class="btn btn-primary" type="submit">Tampilkan</button>
-        <a class="btn btn-success" href="?<?= e(http_build_query(['export' => 'csv', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-download"></i> Export Excel (CSV)</a>
+        <a class="btn btn-success" href="?<?= e(http_build_query(['export' => 'csv', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-download" aria-hidden="true"></i> Export Excel (CSV)</a>
+        <a class="btn btn-danger" href="?<?= e(http_build_query(['export' => 'pdf', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i> Export PDF</a>
     </form>
 </section>
 

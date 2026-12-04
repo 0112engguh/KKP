@@ -70,7 +70,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="grafik" data-grafik="donat"
                  data-labels='["Hadir","Izin","Sakit","Alpa"]'
                  data-values='[<?= (int) $total['hadir'] ?>,<?= (int) $total['izin'] ?>,<?= (int) $total['sakit'] ?>,<?= (int) $total['alpa'] ?>]'
-                 data-warna='["#16a34a","#2563eb","#eab308","#dc2626"]'></div>
+                 data-warna='["#15803d","#1e40af","#b45309","#b91c1c"]'></div>
             <p class="teks-tengah">Persentase kehadiran <?= $is_admin ? 'seluruh kelas' : 'kelas binaan' ?>: <strong><?= angka(persen($total['hadir'], $total['total'])) ?>%</strong></p>
         <?php else: ?>
             <div class="kosong">Belum ada data absensi bulan ini.</div>

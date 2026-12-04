@@ -102,6 +102,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $semua_soal = db()->query('SELECT id, mapel_id, pertanyaan, tingkat FROM bank_soal ORDER BY mapel_id, id')->fetchAll();
+$soal_by_id = [];
+foreach ($semua_soal as $s) {
+    $soal_by_id[(int) $s['id']] = $s;
+}
+
+// Kelompokkan soal berdasarkan parent kelompok_ujian
+$kelompok_list = db()->query(
+    'SELECT ku.id, ku.nama_ujian, ku.tahun_ajaran, ku.semester, kl.nama_kelas
+     FROM kelompok_ujian ku
+     JOIN kelas kl ON kl.id = ku.kelas_id
+     ORDER BY ku.tahun_ajaran DESC, ku.semester DESC, ku.nama_ujian'
+)->fetchAll();
+
+$relasi_ks = db()->query('SELECT kelompok_id, soal_id FROM kelompok_ujian_soal ORDER BY kelompok_id, urutan, id')->fetchAll();
+$soal_per_kelompok = [];
+$soal_terpakai = [];
+foreach ($relasi_ks as $r) {
+    $kid = (int) $r['kelompok_id'];
+    $sid = (int) $r['soal_id'];
+    if (isset($soal_by_id[$sid])) {
+        $soal_per_kelompok[$kid][] = $soal_by_id[$sid];
+        $soal_terpakai[$sid] = true;
+    }
+}
+
+$grup_soal = [];
+foreach ($kelompok_list as $kl) {
+    $kid = (int) $kl['id'];
+    if (!empty($soal_per_kelompok[$kid])) {
+        $grup_soal[] = [
+            'id'    => 'k-' . $kid,
+            'judul' => $kl['nama_ujian'],
+            'info'  => $kl['nama_kelas'] . ' · ' . $kl['tahun_ajaran'] . ' (' . ucfirst($kl['semester']) . ')',
+            'soal'  => $soal_per_kelompok[$kid],
+        ];
+    }
+}
+$soal_luar = array_values(array_filter($semua_soal, fn($s) => !isset($soal_terpakai[(int) $s['id']])));
+if ($soal_luar) {
+    $grup_soal[] = [
+        'id'    => 'lainnya',
+        'judul' => 'Soal di Luar Kelompok',
+        'info'  => 'Belum masuk kelompok ujian',
+        'soal'  => $soal_luar,
+    ];
+}
 
 $judul = $id ? 'Ubah Ujian' : 'Buat Ujian';
 $aksi_header = '<a class="btn btn-light" href="' . e(url('guru/ujian.php')) . '">&larr; Kembali</a>';
@@ -145,26 +191,124 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($sudah_ada_hasil): ?>
         <div class="flash flash-warning">Ujian ini sudah dikerjakan siswa, sehingga daftar soalnya tidak dapat diubah. Terpilih <?= count($soal_dipilih) ?> soal.</div>
     <?php else: ?>
-        <p><small>Daftar soal mengikuti mata pelajaran yang dipilih di atas.</small></p>
+        <div class="pilih-soal-info">
+            <small>Soal dikelompokkan per Kelompok Ujian sesuai mata pelajaran yang dipilih.</small>
+            <span class="pill pill-biru" id="jumlahSoalTerpilih">0 soal dipilih</span>
+        </div>
         <div class="pilih-soal" id="daftarSoal">
-            <?php foreach ($semua_soal as $s): ?>
-                <label class="cek-baris" data-mapel="<?= (int) $s['mapel_id'] ?>">
-                    <input type="checkbox" name="soal[]" value="<?= (int) $s['id'] ?>" <?= in_array((int) $s['id'], $soal_dipilih, true) ? 'checked' : '' ?>>
-                    <span>#<?= (int) $s['id'] ?> <?= e(mb_strimwidth($s['pertanyaan'], 0, 100, '...')) ?> <?= pill(ucfirst($s['tingkat']), ['mudah' => 'hijau', 'sedang' => 'kuning', 'sulit' => 'merah'][$s['tingkat']]) ?></span>
-                </label>
+            <div class="kosong" id="pesanPilihMapel" style="padding:1.5rem 1rem">Pilih mata pelajaran di atas terlebih dahulu untuk menampilkan kelompok soal.</div>
+            <div class="kosong" id="pesanSoalKosong" style="display:none;padding:1.5rem 1rem">Belum ada soal untuk mata pelajaran ini.</div>
+            <?php foreach ($grup_soal as $g):
+                $ada_terpilih = false;
+                foreach ($g['soal'] as $gs) {
+                    if (in_array((int) $gs['id'], $soal_dipilih, true)) { $ada_terpilih = true; break; }
+                } ?>
+                <details class="kelompok-soal-grup" data-grup="<?= e($g['id']) ?>"<?= $ada_terpilih ? ' open' : '' ?>>
+                    <summary class="kelompok-soal-head">
+                        <span class="kelompok-soal-judul">
+                            <i class="bi bi-chevron-right kelompok-soal-chevron" aria-hidden="true"></i>
+                            <span>
+                                <strong><?= e($g['judul']) ?></strong><br>
+                                <small><?= e($g['info']) ?></small>
+                            </span>
+                        </span>
+                        <span class="kelompok-soal-meta">
+                            <span class="pill pill-abu" data-hitung-grup>0 soal</span>
+                            <label class="kelompok-soal-pilih-semua" title="Pilih semua soal di kelompok ini">
+                                <input type="checkbox" data-pilih-grup>
+                                <span>Semua</span>
+                            </label>
+                        </span>
+                    </summary>
+                    <div class="kelompok-soal-body">
+                        <?php foreach ($g['soal'] as $s): ?>
+                            <label class="cek-baris" data-mapel="<?= (int) $s['mapel_id'] ?>">
+                                <input type="checkbox" name="soal[]" value="<?= (int) $s['id'] ?>" <?= in_array((int) $s['id'], $soal_dipilih, true) ? 'checked' : '' ?>>
+                                <span>#<?= (int) $s['id'] ?> <?= e(mb_strimwidth($s['pertanyaan'], 0, 100, '...')) ?> <?= pill(ucfirst($s['tingkat']), ['mudah' => 'hijau', 'sedang' => 'kuning', 'sulit' => 'merah'][$s['tingkat']]) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </details>
             <?php endforeach; ?>
         </div>
         <script>
-            // Tampilkan hanya soal dari mata pelajaran yang dipilih
             (function () {
                 var pilih = document.getElementById('mapel_id');
-                function saring() {
-                    document.querySelectorAll('#daftarSoal [data-mapel]').forEach(function (baris) {
-                        var cocok = baris.getAttribute('data-mapel') === pilih.value;
-                        baris.style.display = cocok ? '' : 'none';
-                        if (!cocok) baris.querySelector('input').checked = false;
+                var wadah = document.getElementById('daftarSoal');
+                var pesanMapel = document.getElementById('pesanPilihMapel');
+                var pesanKosong = document.getElementById('pesanSoalKosong');
+                var badgeTotal = document.getElementById('jumlahSoalTerpilih');
+
+                function perbaruiHitungan() {
+                    var terpilih = new Set();
+                    wadah.querySelectorAll('input[name="soal[]"]:checked').forEach(function (cb) {
+                        if (cb.closest('.cek-baris').style.display !== 'none') terpilih.add(cb.value);
+                    });
+                    badgeTotal.textContent = terpilih.size + ' soal dipilih';
+
+                    wadah.querySelectorAll('.kelompok-soal-grup').forEach(function (grup) {
+                        if (grup.style.display === 'none') return;
+                        var tampil = Array.prototype.slice.call(grup.querySelectorAll('.cek-baris')).filter(function (b) { return b.style.display !== 'none'; });
+                        var cekSemua = grup.querySelector('[data-pilih-grup]');
+                        if (cekSemua) {
+                            var jmlCek = tampil.filter(function (b) { return b.querySelector('input').checked; }).length;
+                            cekSemua.checked = tampil.length > 0 && jmlCek === tampil.length;
+                            cekSemua.indeterminate = jmlCek > 0 && jmlCek < tampil.length;
+                        }
                     });
                 }
+
+                function saring() {
+                    var mapel = pilih.value;
+                    var adaGrup = false;
+                    pesanMapel.style.display = mapel ? 'none' : '';
+
+                    wadah.querySelectorAll('.kelompok-soal-grup').forEach(function (grup) {
+                        var cocokCount = 0;
+                        grup.querySelectorAll('.cek-baris[data-mapel]').forEach(function (baris) {
+                            var cocok = mapel !== '' && baris.getAttribute('data-mapel') === mapel;
+                            baris.style.display = cocok ? '' : 'none';
+                            if (!cocok) baris.querySelector('input').checked = false;
+                            else cocokCount++;
+                        });
+                        grup.style.display = cocokCount > 0 ? '' : 'none';
+                        var hitungEl = grup.querySelector('[data-hitung-grup]');
+                        if (hitungEl) hitungEl.textContent = cocokCount + ' soal';
+                        if (cocokCount > 0) adaGrup = true;
+                    });
+
+                    pesanKosong.style.display = (mapel !== '' && !adaGrup) ? '' : 'none';
+                    perbaruiHitungan();
+                }
+
+                // Sinkronkan checkbox soal jika soal yang sama ada di lebih dari satu kelompok
+                wadah.addEventListener('change', function (ev) {
+                    var target = ev.target;
+                    if (target.matches('[data-pilih-grup]')) {
+                        var grup = target.closest('.kelompok-soal-grup');
+                        grup.querySelectorAll('.cek-baris').forEach(function (baris) {
+                            if (baris.style.display !== 'none') {
+                                var cb = baris.querySelector('input[name="soal[]"]');
+                                cb.checked = target.checked;
+                                wadah.querySelectorAll('input[name="soal[]"][value="' + cb.value + '"]').forEach(function (lain) {
+                                    lain.checked = target.checked;
+                                });
+                            }
+                        });
+                        if (target.checked) grup.open = true;
+                    } else if (target.matches('input[name="soal[]"]')) {
+                        wadah.querySelectorAll('input[name="soal[]"][value="' + target.value + '"]').forEach(function (lain) {
+                            lain.checked = target.checked;
+                        });
+                    }
+                    perbaruiHitungan();
+                });
+
+                // Mencegah klik pada checkbox "Semua" memicu buka/tutup <details>
+                wadah.querySelectorAll('.kelompok-soal-pilih-semua').forEach(function (lbl) {
+                    lbl.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                });
+
                 pilih.addEventListener('change', saring);
                 saring();
             })();

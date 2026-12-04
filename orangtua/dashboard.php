@@ -28,9 +28,11 @@ $urut = array_reverse($riwayat);
 
 echo html_pilih_anak($semua_anak, $anak);
 ?>
-<section class="card">
-    <h2><?= e($anak['nama']) ?></h2>
-    <p>Kelas <strong><?= e($anak['nama_kelas']) ?></strong> &middot; NISN <?= e($anak['nisn']) ?> &middot; <?= $anak['jenis_kelamin'] === 'L' ? 'Laki-laki' : 'Perempuan' ?></p>
+<section class="card card-sapaan">
+    <div>
+        <h2><?= e($anak['nama']) ?></h2>
+        <p><small>Kelas <strong><?= e($anak['nama_kelas']) ?></strong> &middot; NISN <?= e($anak['nisn']) ?> &middot; <?= $anak['jenis_kelamin'] === 'L' ? 'Laki-laki' : 'Perempuan' ?></small></p>
+    </div>
 </section>
 
 <div class="grid-stat">

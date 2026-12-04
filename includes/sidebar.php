@@ -14,7 +14,7 @@ function menu_sidebar(string $role): array
             ['7 Kebiasaan', null, null],
             ['Checklist Harian', 'siswa/kebiasaan.php', '<i class="bi bi-check2-square"></i>'],
             ['History', 'siswa/kebiasaan-history.php', '<i class="bi bi-journal-text"></i>'],
-            ['Poin &amp; Badge', 'siswa/badge.php', '<i class="bi bi-award-fill"></i>'],
+            ['Poin & Badge', 'siswa/badge.php', '<i class="bi bi-award-fill"></i>'],
         ];
     }
     if ($role === 'orangtua') {
@@ -69,13 +69,20 @@ function menu_aktif(array $item): bool
     return isset($item[3]) && in_array($sekarang, $item[3], true);
 }
 ?>
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" aria-label="Navigasi utama">
+    <div class="sidebar-head-mobile">
+        <strong>Menu Navigasi</strong>
+        <button type="button" class="sidebar-tutup" id="tombolTutupSidebar" aria-label="Tutup menu">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+    </div>
     <nav>
         <?php foreach (menu_sidebar($pengguna['role']) as $item): ?>
             <?php if ($item[1] === null): ?>
                 <div class="menu-judul"><?= e($item[0]) ?></div>
-            <?php else: ?>
-                <a class="menu-item<?= menu_aktif($item) ? ' aktif' : '' ?>" href="<?= e(url($item[1])) ?>">
+            <?php else:
+                $aktif = menu_aktif($item); ?>
+                <a class="menu-item<?= $aktif ? ' aktif' : '' ?>" href="<?= e(url($item[1])) ?>"<?= $aktif ? ' aria-current="page"' : '' ?>>
                     <span class="menu-ikon" aria-hidden="true"><?= $item[2] ?></span><?= e($item[0]) ?>
                 </a>
             <?php endif; ?>

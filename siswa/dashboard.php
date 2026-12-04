@@ -28,9 +28,12 @@ $progress = progress_kebiasaan($sid, (int) $siswa['kelas_id'], $sem['dari'], $se
 $judul = 'Dashboard Siswa';
 require __DIR__ . '/../includes/header.php';
 ?>
-<section class="card">
-    <h2>Halo, <?= e($siswa['nama']) ?>! <i class="bi bi-emoji-smile"></i></h2>
-    <p>Kelas <strong><?= e($siswa['nama_kelas']) ?></strong> &middot; NISN <?= e($siswa['nisn']) ?></p>
+<section class="card card-sapaan">
+    <div>
+        <h2>Halo, <?= e($siswa['nama']) ?></h2>
+        <p><small>Kelas <strong><?= e($siswa['nama_kelas']) ?></strong> &middot; NISN <?= e($siswa['nisn']) ?></small></p>
+    </div>
+    <a class="btn btn-success" href="<?= e(url('siswa/kebiasaan.php')) ?>"><i class="bi bi-check2-square" aria-hidden="true"></i> Isi Checklist Hari Ini</a>
 </section>
 
 <div class="grid-stat">

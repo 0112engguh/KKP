@@ -139,22 +139,28 @@ function paginasi_array(array $baris, int $per = PER_HALAMAN, string $key = 'hal
 }
 
 // Tombol nomor halaman. $get = filter yang dipertahankan di URL; $key = nama parameter halaman.
-// Memakai class .toolbar sehingga otomatis tersembunyi saat dicetak.
+// Memakai class .paginasi sehingga otomatis tersembunyi saat dicetak.
 function paginasi_tautan(int $halaman, int $halaman_akhir, array $get = [], string $key = 'hal'): string
 {
     if ($halaman_akhir <= 1) return '';
     ob_start();
-    echo '<div class="toolbar mt">';
+    echo '<nav class="paginasi" aria-label="Navigasi halaman">';
+    if ($halaman > 1) {
+        echo '<a class="btn btn-sm btn-light" href="?' . e(http_build_query(array_replace($get, [$key => $halaman - 1]))) . '" aria-label="Halaman sebelumnya">&lsaquo;</a>';
+    }
     for ($h = 1; $h <= $halaman_akhir; $h++) {
         // Bila banyak halaman, tampilkan jendela di sekitar halaman aktif dengan elipsis
         if ($halaman_akhir > 7 && $h > 1 && $h < $halaman_akhir && abs($h - $halaman) > 1) {
-            if ($h === 2 || $h === $halaman_akhir - 1) echo '<span class="pill pill-abu">...</span>';
+            if ($h === 2 || $h === $halaman_akhir - 1) echo '<span class="pill pill-abu" aria-hidden="true">...</span>';
             continue;
         }
         $aktif = $h === $halaman;
-        echo '<a class="btn btn-sm ' . ($aktif ? 'btn-primary' : 'btn-light') . '" href="?' . e(http_build_query(array_replace($get, [$key => $h]))) . '">' . (int) $h . '</a>';
+        echo '<a class="btn btn-sm ' . ($aktif ? 'btn-primary' : 'btn-light') . '" href="?' . e(http_build_query(array_replace($get, [$key => $h]))) . '"' . ($aktif ? ' aria-current="page"' : '') . '>' . (int) $h . '</a>';
     }
-    echo '</div>';
+    if ($halaman < $halaman_akhir) {
+        echo '<a class="btn btn-sm btn-light" href="?' . e(http_build_query(array_replace($get, [$key => $halaman + 1]))) . '" aria-label="Halaman berikutnya">&rsaquo;</a>';
+    }
+    echo '</nav>';
     return ob_get_clean();
 }
 
@@ -336,7 +342,7 @@ function ikon_badge(string $ikon): string
     $peta = [
         '🌱' => 'bi-tree-fill',
         '⭐' => 'bi-star-fill',
-        '🏅' => 'bi-medal-fill',
+        '🏅' => 'bi-award-fill',
         '🏆' => 'bi-trophy-fill',
         '🌟' => 'bi-stars',
     ];
@@ -536,7 +542,7 @@ function simpan_jawaban(array $hasil, int $soal_id, ?string $jawaban, int $ragu)
 
 function ikon_kebiasaan(int $id): string
 {
-    return ['<i class="bi bi-sunrise-fill"></i>', '<i class="bi bi-heart-fill"></i>', '<i class="bi bi-person-running"></i>', '<i class="bi bi-egg-fried"></i>', '<i class="bi bi-book-fill"></i>', '<i class="bi bi-people-fill"></i>', '<i class="bi bi-moon-fill"></i>'][($id - 1) % 7];
+    return ['<i class="bi bi-sunrise-fill"></i>', '<i class="bi bi-heart-fill"></i>', '<i class="bi bi-bicycle"></i>', '<i class="bi bi-egg-fried"></i>', '<i class="bi bi-book-fill"></i>', '<i class="bi bi-people-fill"></i>', '<i class="bi bi-moon-fill"></i>'][($id - 1) % 7];
 }
 
 /* ---------- Upload gambar ---------- */

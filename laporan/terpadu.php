@@ -44,6 +44,22 @@ if (($_GET['export'] ?? '') === 'csv') {
     foreach ($baris as $i => $b) $out[] = [$i + 1, $b['nisn'], $b['nama'], $periode['label'], $b['hadir'], $b['nilai'] ?? '', $b['ujian'], $b['poin'], $b['progress'], $b['badge']];
     unduh_csv('laporan-terpadu-' . $nama_kelas . '.csv', ['No', 'NISN', 'Nama', 'Periode', 'Kehadiran (%)', 'Rata-rata TKA', 'Jumlah Ujian', 'Poin Kebiasaan', 'Progress Kebiasaan (%)', 'Badge'], $out);
 }
+if (($_GET['export'] ?? '') === 'pdf') {
+    require_once __DIR__ . '/../includes/pdf.php';
+    $out = [];
+    foreach ($baris as $i => $b) {
+        $nilai_teks = $b['nilai'] !== null ? angka($b['nilai']) . ' (' . $b['ujian'] . ' ujian)' : '-';
+        $out[] = [$i + 1, $b['nisn'], $b['nama'], angka($b['hadir']) . '%', $nilai_teks, (int) $b['poin'], angka($b['progress']) . '%', $b['badge']];
+    }
+    unduh_pdf(
+        'laporan-terpadu-' . $nama_kelas . '.pdf',
+        'Laporan Terpadu Akademik dan Karakter Siswa',
+        'Kelas ' . $nama_kelas . ' - Periode ' . $periode['label'],
+        ['No', 'NISN', 'Nama', 'Kehadiran', 'Rata-rata TKA', 'Poin Kebiasaan', 'Progress Kebiasaan', 'Badge'],
+        $out,
+        ['rata' => ['C', 'L', 'L', 'C', 'C', 'C', 'C', 'L']]
+    );
+}
 
 $judul = 'Laporan Terpadu';
 $aksi_header = '<button type="button" class="btn btn-light" data-cetak><i class="bi bi-printer-fill"></i> Cetak / PDF</button>';
@@ -59,7 +75,8 @@ require __DIR__ . '/../includes/header.php';
             </select></div>
         <?= form_periode($periode) ?>
         <button class="btn btn-primary" type="submit">Tampilkan</button>
-        <a class="btn btn-success" href="?<?= e(http_build_query(['export' => 'csv', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-download"></i> Export Excel (CSV)</a>
+        <a class="btn btn-success" href="?<?= e(http_build_query(['export' => 'csv', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-download" aria-hidden="true"></i> Export Excel (CSV)</a>
+        <a class="btn btn-danger" href="?<?= e(http_build_query(['export' => 'pdf', 'kelas_id' => $kelas_id] + $periode)) ?>"><i class="bi bi-file-earmark-pdf-fill" aria-hidden="true"></i> Export PDF</a>
     </form>
 </section>
 
