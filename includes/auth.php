@@ -5,8 +5,23 @@
 
 require_once __DIR__ . '/../config/database.php';
 
+if (!headers_sent()) {
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data:; script-src 'self' 'unsafe-inline'; frame-ancestors 'self';");
+}
+
+const SESSION_IDLE_TIMEOUT = 3600; // 60 menit tidak aktif
+
 if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
+    ini_set('session.use_strict_mode', '1');
+    $is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') === '443');
+    session_set_cookie_params([
+        'httponly' => true,
+        'secure'   => $is_https,
+        'samesite' => 'Lax',
+    ]);
     session_start();
 }
 
@@ -93,6 +108,14 @@ function wajib_login(): array
         flash('warning', 'Silakan login terlebih dahulu.');
         redirect(url('auth/login.php'));
     }
+    if (isset($_SESSION['last_activity']) && (time() - (int) $_SESSION['last_activity']) > SESSION_IDLE_TIMEOUT) {
+        $_SESSION = [];
+        session_destroy();
+        session_start();
+        flash('warning', 'Sesi Anda telah berakhir karena tidak ada aktivitas. Silakan login kembali.');
+        redirect(url('auth/login.php'));
+    }
+    $_SESSION['last_activity'] = time();
     return $u;
 }
 

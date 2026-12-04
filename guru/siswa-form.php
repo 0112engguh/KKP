@@ -77,9 +77,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             $tgl = $data['tanggal_lahir'] !== '' ? $data['tanggal_lahir'] : null;
 
+            $info_sandi = [];
             if ($buat_ortu) {
+                $sandi_ortu_awal = $password_ortu !== '' ? $password_ortu : substr(bin2hex(random_bytes(5)), 0, 8);
+                if ($password_ortu === '') $info_sandi[] = 'Password Orang Tua: ' . $sandi_ortu_awal;
                 $pdo->prepare('INSERT INTO users (role_id, username, password) VALUES (4, :u, :p)')
-                    ->execute(['u' => $data['nisn'], 'p' => password_hash($password_ortu !== '' ? $password_ortu : 'password', PASSWORD_DEFAULT)]);
+                    ->execute(['u' => $data['nisn'], 'p' => password_hash($sandi_ortu_awal, PASSWORD_DEFAULT)]);
                 $uid_ortu = (int) $pdo->lastInsertId();
                 $pdo->prepare('INSERT INTO orang_tua (user_id, nama, no_hp) VALUES (:u, :n, :h)')
                     ->execute(['u' => $uid_ortu, 'n' => $nama_ortu_baru, 'h' => $hp_ortu !== '' ? $hp_ortu : null]);
@@ -88,8 +91,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $ortu = $data['orang_tua_id'] > 0 ? $data['orang_tua_id'] : null;
 
             if ($id === 0) {
+                $sandi_siswa_awal = $password !== '' ? $password : substr(bin2hex(random_bytes(5)), 0, 8);
+                if ($password === '') $info_sandi[] = 'Password Siswa: ' . $sandi_siswa_awal;
                 $pdo->prepare('INSERT INTO users (role_id, username, password) VALUES (3, :u, :p)')
-                    ->execute(['u' => $data['nisn'], 'p' => password_hash($password !== '' ? $password : 'password', PASSWORD_DEFAULT)]);
+                    ->execute(['u' => $data['nisn'], 'p' => password_hash($sandi_siswa_awal, PASSWORD_DEFAULT)]);
                 $uid = (int) $pdo->lastInsertId();
                 $pdo->prepare('INSERT INTO siswa (user_id, nisn, nama, jenis_kelamin, tanggal_lahir, alamat, kelas_id, orang_tua_id, status)
                                VALUES (:u, :nisn, :nama, :jk, :lahir, :alamat, :kelas, :ortu, :status)')
@@ -108,7 +113,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
             $pdo->commit();
-            flash('success', 'Data berhasil disimpan.');
+            $pesan_sukses = 'Data berhasil disimpan.';
+            if ($info_sandi) $pesan_sukses .= ' Catat password acak awal -> ' . implode(' | ', $info_sandi);
+            flash('success', $pesan_sukses);
             redirect(url('guru/siswa.php'));
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -159,7 +166,7 @@ require __DIR__ . '/../includes/header.php';
         <input type="text" id="alamat" name="alamat" value="<?= e($data['alamat']) ?>" maxlength="255"></div>
     <div class="form-grup"><label for="password">Password Siswa</label>
         <input type="password" id="password" name="password" autocomplete="new-password">
-        <small><?= $id ? 'Kosongkan bila tidak ingin mengubah password.' : 'Kosongkan untuk memakai password awal: password' ?></small></div>
+        <small><?= $id ? 'Kosongkan bila tidak ingin mengubah password.' : 'Kosongkan untuk membuat password acak otomatis (ditampilkan sekali setelah disimpan).' ?></small></div>
 
     <h2 class="mt">Orang Tua / Wali</h2>
     <div class="form-grup"><label for="orang_tua_id">Pilih Orang Tua</label>
@@ -177,7 +184,7 @@ require __DIR__ . '/../includes/header.php';
             <input type="text" id="no_hp" name="no_hp" value="<?= e($hp_ortu) ?>" maxlength="20"></div>
         <div class="form-grup"><label for="password_ortu">Password Orang Tua Baru</label>
             <input type="password" id="password_ortu" name="password_ortu" autocomplete="new-password">
-            <small>Kosongkan untuk password awal: password. Login orang tua memakai NISN anak.</small></div>
+            <small>Kosongkan untuk membuat password acak otomatis. Login orang tua memakai NISN anak.</small></div>
     </div>
 
     <button type="submit" class="btn btn-primary">Simpan</button>

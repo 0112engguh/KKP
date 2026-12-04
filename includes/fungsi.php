@@ -551,13 +551,27 @@ function ikon_kebiasaan(int $id): string
 // Melempar RuntimeException bila bukan gambar (JPG/PNG/WEBP/GIF) atau melebihi batas ukuran.
 function simpan_gambar(string $dir, array $berkas): string
 {
-    if ($berkas['error'] !== UPLOAD_ERR_OK) throw new RuntimeException('Upload gambar gagal. Coba lagi.');
-    if ($berkas['size'] > UPLOAD_MAKS_BYTE) throw new RuntimeException('Ukuran gambar maksimal 1 MB.');
-    $info = @getimagesize($berkas['tmp_name']);
+    if (($berkas['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) throw new RuntimeException('Upload gambar gagal. Coba lagi.');
+    if (empty($berkas['tmp_name']) || !is_uploaded_file($berkas['tmp_name'])) throw new RuntimeException('Sumber file upload tidak valid.');
+    if (($berkas['size'] ?? 0) > UPLOAD_MAKS_BYTE) throw new RuntimeException('Ukuran gambar maksimal 1 MB.');
+
     $ekstensi = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
-    if (!$info || !isset($ekstensi[$info['mime']])) throw new RuntimeException('Gambar harus berformat JPG, PNG, WEBP, atau GIF.');
+    $mime_finfo = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo) {
+            $mime_finfo = (string) finfo_file($finfo, $berkas['tmp_name']);
+            finfo_close($finfo);
+        }
+    }
+    $info = @getimagesize($berkas['tmp_name']);
+    $mime_img = $info['mime'] ?? '';
+    if (!$info || !isset($ekstensi[$mime_img]) || ($mime_finfo !== '' && $mime_finfo !== $mime_img)) {
+        throw new RuntimeException('Gambar harus berformat JPG, PNG, WEBP, atau GIF yang valid.');
+    }
+
     if (!is_dir($dir)) @mkdir($dir, 0775, true);
-    $nama = bin2hex(random_bytes(8)) . '.' . $ekstensi[$info['mime']];
+    $nama = bin2hex(random_bytes(8)) . '.' . $ekstensi[$mime_img];
     if (!move_uploaded_file($berkas['tmp_name'], $dir . $nama)) throw new RuntimeException('Gambar gagal disimpan di server.');
     return $nama;
 }
@@ -603,8 +617,9 @@ function html_pilih_anak(array $anak, ?array $dipilih): string
 
 function unduh_csv(string $nama_file, array $judul, array $baris): void
 {
+    $nama_aman = preg_replace('/[^a-zA-Z0-9._-]/', '-', $nama_file) ?: 'export.csv';
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . $nama_file . '"');
+    header('Content-Disposition: attachment; filename="' . $nama_aman . '"');
     echo "\xEF\xBB\xBF";
     $out = fopen('php://output', 'w');
     fwrite($out, "sep=;\r\n");

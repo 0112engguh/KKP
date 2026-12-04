@@ -5,10 +5,16 @@
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/fungsi.php';
 wajib_role(['admin', 'guru']);
+$is_admin = user()['role'] === 'admin';
 
 $id = (int) ($_GET['id'] ?? 0);
 $data = ['nama_kelas' => '', 'tingkat' => 4, 'wali_kelas_id' => 0];
 $galat = [];
+
+if (!$is_admin && ($id > 0 || $_SERVER['REQUEST_METHOD'] === 'POST')) {
+    flash('danger', 'Akses ditolak. Hanya admin yang dapat mengubah data kelas.');
+    redirect(url('guru/kelas.php'));
+}
 
 if ($id > 0) {
     $st = db()->prepare('SELECT * FROM kelas WHERE id = :id');
@@ -80,12 +86,12 @@ require __DIR__ . '/../includes/header.php';
 ?>
 <?php foreach ($galat as $g): ?><div class="flash flash-danger"><?= e($g) ?></div><?php endforeach; ?>
 
-<div class="grid-2">
+<div class="<?= $is_admin ? 'grid-2' : '' ?>">
     <section class="card">
         <h2>Daftar Kelas</h2>
         <div class="tabel-wrap">
             <table class="tabel">
-                <thead><tr><th>Kelas</th><th>Tingkat</th><th>Wali Kelas</th><th class="angka">Siswa</th><th>Aksi</th></tr></thead>
+                <thead><tr><th>Kelas</th><th>Tingkat</th><th>Wali Kelas</th><th class="angka">Siswa</th><?php if ($is_admin): ?><th>Aksi</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach ($daftar as $k): ?>
                     <tr>
@@ -93,6 +99,7 @@ require __DIR__ . '/../includes/header.php';
                         <td><?= (int) $k['tingkat'] ?></td>
                         <td><?= e($k['wali'] ?? '-') ?></td>
                         <td class="angka"><?= (int) $k['jml_siswa'] ?></td>
+                        <?php if ($is_admin): ?>
                         <td><div class="aksi-baris">
                             <a class="btn btn-light btn-sm" href="?id=<?= (int) $k['id'] ?>">Ubah</a>
                             <form method="post" class="inline" data-konfirmasi="Hapus kelas <?= e($k['nama_kelas']) ?>?">
@@ -102,15 +109,17 @@ require __DIR__ . '/../includes/header.php';
                                 <button class="btn btn-danger btn-sm" type="submit">Hapus</button>
                             </form>
                         </div></td>
+                        <?php endif; ?>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$daftar): ?><tr><td colspan="5" class="kosong">Belum ada kelas.</td></tr><?php endif; ?>
+                <?php if (!$daftar): ?><tr><td colspan="<?= $is_admin ? 5 : 4 ?>" class="kosong">Belum ada kelas.</td></tr><?php endif; ?>
                 </tbody>
             </table>
         </div>
         <?= paginasi_tautan($halaman, $hal_akhir) ?>
     </section>
 
+    <?php if ($is_admin): ?>
     <section class="card">
         <h2><?= $id ? 'Ubah Kelas' : 'Tambah Kelas' ?></h2>
         <form method="post">
@@ -131,5 +140,6 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($id): ?><a class="btn btn-light" href="<?= e(url('guru/kelas.php')) ?>">Batal</a><?php endif; ?>
         </form>
     </section>
+    <?php endif; ?>
 </div>
 <?php require __DIR__ . '/../includes/footer.php'; ?>
